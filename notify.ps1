@@ -10,7 +10,7 @@
 # Native Windows toast via WinRT (no BurntToast/Node needed); herdr's `bash` on Windows is WSL, so
 # this is a PowerShell script routed by the manifest's `platforms = ["windows"]`.
 #
-# Dot-source it (`. .\notify.ps1`) to load the functions without running — used by notify.tests.ps1.
+# Dot-source it (`. .\notify.ps1`) to load the functions without running - used by notify.tests.ps1.
 #
 # `-Test` fires one sample toast so you can confirm delivery (Focus Assist off, notifications on).
 param([switch]$Test)
@@ -87,7 +87,9 @@ function Show-Toast([string]$title, [string]$message) {
 
 function Send-Notification($n) {
     $label = Get-WorkspaceLabel $n.workspace
-    $who = if ($label) { "$($n.agent) · $label" } else { [string]$n.agent }
+    # Middle dot via [char] so PowerShell 5.1 (which reads a BOM-less .ps1 as ANSI) can't turn a
+    # literal U+00B7 into a two-char mojibake in the toast. Keep this source pure ASCII.
+    $who = if ($label) { "$($n.agent) $([char]0x00B7) $label" } else { [string]$n.agent }
     $body = if ($n.kind -eq 'blocked') { 'Needs input' } else { 'Turn finished' }
     Show-Toast $who $body
 }
@@ -119,6 +121,6 @@ function Invoke-Main {
 
 # Run only when executed directly (powershell -File notify.ps1), not when dot-sourced for tests.
 if ($MyInvocation.InvocationName -ne '.') {
-    if ($Test) { Show-Toast 'herdr-notify' 'Test notification - setup OK' }
+    if ($Test) { Show-Toast "claude $([char]0x00B7) test-workspace" 'Turn finished - setup OK' }
     else { Invoke-Main }
 }

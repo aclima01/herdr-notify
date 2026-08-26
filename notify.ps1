@@ -25,6 +25,13 @@ $script:StatePath = Join-Path $script:StateDir 'agent-status.json'
 $script:DoneStates = @('done', 'idle')
 
 function Invoke-Herdr {
+    # Windows PowerShell decodes a native command's stdout with the console's current code
+    # page. On a non-UTF-8 system code page (e.g. 950, Traditional Chinese) that corrupts
+    # herdr's UTF-8 JSON: a double-byte lead byte swallows the character after it, so an
+    # escaped `\\` inside a cwd collapses to a lone `\` and ConvertFrom-Json dies with an
+    # unrecognized escape sequence. Any non-ASCII workspace label, pane title or cwd can
+    # trigger it. Force UTF-8 so the bytes herdr actually emits survive the capture.
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
     $out = & $script:Herdr @args 2>$null
     if ($LASTEXITCODE -ne 0) { throw "herdr $($args -join ' ') failed" }
     ($out | Out-String).Trim()
